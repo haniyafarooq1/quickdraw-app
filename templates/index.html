@@ -1,0 +1,185 @@
+<!--
+Template for the main page of the Quick Draw web app.
+
+Code for drawing on canvas is from:
+https://stackoverflow.com/questions/2368784/draw-on-html5-canvas-using-a-mouse
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+      <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+
+      <title>Quick Draw!</title>
+      <link rel="shortcut icon" href="{{url_for('static', filename='favicon.ico')}}">
+      <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+      <script src="http://cdn.jsdelivr.net/jquery.validation/1.15.0/jquery.validate.min.js"></script>
+      <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+      <!-- FontAwesome JS -->
+      <script defer src="https://use.fontawesome.com/releases/v5.7.2/js/all.js" integrity="sha384-0pzryjIRos8mFBWMzSSZApWtPl/5++eIfzYmTgBBmXYdhvxPc+XcFEk+zJwDgWbP" crossorigin="anonymous"></script>
+      <!-- Plotly-->
+      <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+      <style>
+        #canvas {
+          image-rendering: pixelated;
+          image-rendering: crisp-edges;
+          cursor: crosshair;
+          border: 1px solid black; 
+          background-color: white; 
+          display: block; 
+          margin: 0 auto; 
+          touch-action: none;
+        }
+        .canvas-container {
+         margin: 20px auto;
+         text-align: center;
+        }
+      </style>
+
+  </head>
+
+  <body>
+
+    <!-- Navigation panel -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <a class="navbar-brand" href="#">Quick Draw!</a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarText">
+        <ul class="navbar-nav mr-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="https://github.com/Lexie88rus"><i class="fab fa-github" style="color:white; font-size: 20px;"></i></a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="https://lexie88rus.github.io"><i class="fas fa-link" style="color:white; font-size: 20px;"></i></a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="https://www.linkedin.com/in/aleksandra-deis-0912/"><i class="fab fa-linkedin-in" style="color:white; font-size: 20px;"></i></a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- page header -->
+    <div class="jumbotron" style="background-image: url({{url_for('static', filename='jumbotron.png')}})">
+        <div class="container">
+            <h1 class="text-center">Quick Draw!</h1>
+            <p class="text-center">Draw an image and click "Done!" to recognize it!</p>
+        </div>
+    </div>
+
+    <div style="text-align: center;">
+      <canvas id="canvas" width="280" height="280"></canvas>
+    </div>
+
+    <!-- Place to render model prediction -->
+   {% block message %}
+   {% endblock %}
+
+    <div class="row justify-content-center" id="buttons">
+       <!-- Button to confirm drawing-->
+       <input class="btn btn-primary col-md-1" type="button" value="Done!" id="btn" onclick="save()">
+
+       <!-- Button to clear canvas-->
+       <input class="btn btn-primary col-md-1 ml-5" type="button" value="Clear" id="clr" onclick="clearCanvas()">
+    </div>
+
+    {% block body %}
+    {% endblock %}
+
+    <script>
+      // Canvas drawing functionality - SIMPLIFIED AND WORKING
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      // Set drawing style - thicker lines for better visibility
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'black';
+
+      let drawing = false;
+
+      // Start drawing
+      function startDrawing(e) {
+          drawing = true;
+          draw(e); // Draw single point on click/tap
+      }
+
+      // Draw function
+      function draw(e) {
+          if (!drawing) return;
+          
+          e.preventDefault();
+          
+          // Get correct coordinates
+          const rect = canvas.getBoundingClientRect();
+          let x, y;
+          
+          if (e.type.includes('touch')) {
+              x = e.touches[0].clientX - rect.left;
+              y = e.touches[0].clientY - rect.top;
+          } else {
+              x = e.clientX - rect.left;
+              y = e.clientY - rect.top;
+          }
+          
+          // Draw line
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+      }
+
+      // Stop drawing
+      function stopDrawing() {
+          drawing = false;
+          ctx.beginPath();
+      }
+
+      // Clear canvas
+      function clearCanvas() {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.beginPath();
+      }
+
+      // Save function (same as your original)
+      function save() {
+         var dataURL = canvas.toDataURL();
+         // get base64 string from dataUrl
+         dataURL = dataURL.split(",")[1];
+         //  replace base64 characters '+/=' with '._-'
+         while (dataURL.indexOf('+') > 0) {
+            dataURL  = dataURL.replace('+', '.');
+         }
+         while (dataURL.indexOf('/') > 0) {
+            dataURL  = dataURL.replace('/', '_');
+         }
+         while (dataURL.indexOf('=') > 0) {
+            dataURL  = dataURL.replace('=', '-');
+         }
+
+         window.location.href = '/go/' + dataURL;
+      }
+
+      // Event listeners for mouse
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseout', stopDrawing);
+
+      // Event listeners for touch
+      canvas.addEventListener('touchstart', startDrawing);
+      canvas.addEventListener('touchmove', draw);
+      canvas.addEventListener('touchend', stopDrawing);
+
+      // Initialize with white background
+      clearCanvas();
+    </script>
+
+  </body>
+</html>
